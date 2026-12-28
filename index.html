@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalendářový hlavolam</title>
+<meta name="claude:search" content="Dřevěný kalendářový hlavolam online v češtině. Hráč skládá deset dílků z pěti čtverečků (pentomina) na desku tak, aby zůstal odkrytý jen měsíc, den a den v týdnu zvoleného data. Umí otáčení, překlápění, nápovědu, řešení a stopky. Vzhled světlé překližky na tmavém stole. Calendar puzzle, daily pentomino puzzle.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--table:#2b1a11;--ink:#fbeedb;--soft:#d9bf9f;--birch:#e6bf82;--burn:#4a2411;--red:#d8402f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{color:var(--ink);font:16px/1.45 Outfit,"Trebuchet MS",sans-serif;overflow-x:clip;
+background:var(--table) repeating-linear-gradient(90deg,#0000 0 236px,#170c06 236px 239px,#3a2417 239px 241px) fixed}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:0 14px;background:#4a2f1f;color:var(--ink);font-weight:500;cursor:pointer}
+button:hover{background:#5c3c28}
+button.main{background:var(--birch);color:var(--burn)}
+button.main:hover{background:#f1cf97}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:1120px;margin:auto;padding:14px 16px 32px;display:grid;gap:10px}
+h1{font-size:17px;font-weight:500;margin:0;color:var(--soft)}
+.day{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;text-align:center}
+.day button{padding:0;font-size:24px;line-height:1}
+.pick{position:relative;border-radius:10px;padding:2px 0}
+.pick:focus-within{outline:3px solid #fff}
+.pick b{display:block;font-size:clamp(19px,5.6vw,28px);line-height:1.2;white-space:nowrap;font-weight:700}
+.pick span{color:var(--soft);font-size:15px}
+.pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#say{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:500}
+#say.win{color:var(--burn);background:var(--birch);border-radius:10px;padding:8px 12px}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.row button{grid-column:span 2;padding:0 6px}
+.row button:nth-child(-n+2){grid-column:span 3}
+details{color:var(--soft)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:500}
+details p{margin:0 0 10px;max-width:60ch}
+svg{display:block;width:100%;max-width:620px;margin:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:visible}
+.pc{cursor:grab;touch-action:none;outline:none}
+.pc.drag{cursor:grabbing}
+.pc .rim{stroke:#7a4a22;stroke-width:3}
+.pc.sel .rim,.pc:focus-visible .rim{stroke:#fff;stroke-width:7}
+.lbl{font:700 35px Outfit,"Trebuchet MS",sans-serif;fill:#8d4c25;text-anchor:middle}
+.lbl.n{font-size:58px}
+.win .pc{animation:hop .5s both}
+@keyframes hop{40%{filter:brightness(1.18)}}
+@media(min-width:860px){
+main{grid-template-columns:320px minmax(0,1fr);gap:14px 48px;padding-top:32px;grid-template-rows:auto auto auto auto auto 1fr}
+.pick b{font-size:22px}main>*{grid-column:1}.stage{grid-column:2;grid-row:1/7}
+svg{max-width:min(100%,calc((100dvh - 64px)*.87))}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Kalendářový hlavolam</h1>
+<div class="day">
+<button id="prev" aria-label="Předchozí den">‹</button>
+<div class="pick"><b id="dn"></b><span id="cnt"></span><input type="date" id="date" aria-label="Vybrat datum"></div>
+<button id="next" aria-label="Další den">›</button>
+</div>
+<div class="stage"><svg id="s" viewBox="0 0 980 1150" role="group" aria-label="Deska a dílky hlavolamu"></svg></div>
+<p id="say" role="status"></p>
+<div class="row">
+<button id="rot" class="main">Otočit</button>
+<button id="flip" class="main">Překlopit</button>
+<button id="undo">Zpět</button>
+<button id="hint">Nápověda</button>
+<button id="clear">Od začátku</button>
+<button id="today">Dnešek</button>
+<button id="rnd">Náhodně</button>
+<button id="solve">Řešení</button>
+</div>
+<details><summary>Jak se hraje</summary>
+<p>Polož všech deset dílků tak, aby zůstala odkrytá jen tři políčka: měsíc, den a den v týdnu. Na desce jsou červeně orámovaná.</p>
+<p>Dílek přetáhni prstem nebo myší. Klepnutím ho otočíš, tlačítkem Překlopit ho obrátíš na rub. Na počítači fungují i klávesy R (otočit), F (překlopit) a Delete (vrátit z desky), a to i během tažení.</p>
+<p>Rozehrané dny se ukládají v tomto prohlížeči. <span id="stat"></span></p>
+</details>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
+// ---- deska: 9 sloupců × 6 řad, pravý dolní roh chybí ----
+const BOARD=['LED ÚNO BŘE DUB 1 2 3 Po Út','KVĚ 4 5 6 7 8 9 St .','ČVN 10 11 12 13 31 15 Čt .','ČVC 16 17 18 19 20 21 Pá So','SRP 22 23 24 25 26 27 . Ne','ZÁŘ ŘÍJ LIS PRO 28 29 30 14 #'].join(' ').split(' ');
+const MON='LED ÚNO BŘE DUB KVĚ ČVN ČVC SRP ZÁŘ ŘÍJ LIS PRO'.split(' '),WD='Ne Po Út St Čt Pá So'.split(' ');
+const WDL=['Neděle','Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota'],ML='ledna února března dubna května června července srpna září října listopadu prosince'.split(' ');
+// ---- deset dílků [řada, sloupec] ----
+const SHAPES={I:'00 10 20 30 40',L:'00 01 02 03 10',T:'00 01 02 11 21',N:'01 11 10 20 30',Y:'00 10 20 30 11',U:'00 01 11 21 20',P:'00 01 10 11 21',V:'02 12 20 21 22',Z:'02 12 11 10 20',F:'01 11 21 12 20'};
+const TONE=['#e2b877','#ecc890','#dcae6c','#e8c186','#d9a965','#eccb96','#e0b473','#e6bd80','#d6a563','#e9c58c'];
+const norm=q=>{const a=Math.min(...q.map(x=>x[0])),b=Math.min(...q.map(x=>x[1]));return q.map(([r,c])=>[r-a,c-b])};
+// orientace o: 0–3 otočení po směru hodin, +4 překlopeno
+const ORI=Object.values(SHAPES).map(s=>[...Array(8)].map((_,o)=>{let q=s.split(' ').map(x=>[+x[0],+x[1]]);if(o&4)q=q.map(([r,c])=>[r,-c]);for(let i=0;i<(o&3);i++)q=q.map(([r,c])=>[c,-r]);return norm(q)}));
+const COUNTS='en,k1,le,cm,fy,fx,108,ju,kv,sl,6v,ep,dr,12r,1b7,u7,9l,b7,i0,br,129,et,qo,g3,c4,bs,db,z4,l5,xl,qa,f0,hs,it,1c6,g0,tk,jf,c2,eo,fe,15a,iw,rv,l8,g6,k2,g9,197,lj,wd,rz,ek,en,d8,128,76,103,ud,9p,i0,av,161,j6,wp,oe,fz,ja,h1,1fj,c1,lb,hn,a0,da,cn,x3,g7,od,j4,91,cx,dk,xx,h3,ma,kv,as,gw,ge,yi,1bz,1zq,1js,11c,1k4,15b,1nm,fc,i6,96,ih,c8,ei,y6,hy,ph,k6,de,fz,fx,12y,j3,sk,pv,fg,hr,gp,1eh,b2,mg,g2,b9,e5,dd,xm,ej,qx,l0,de,dz,dk,10a,gg,qo,g5,ez,gl,iq,15l,du,jr,fk,50,gr,co,x5,p9,19x,ws,k6,oe,mh,1oz,kl,wy,oe,dx,js,ll,1d4,fu,t2,np,e9,g1,hp,17b,ir,tg,ne,gq,kd,i5,1d3,lw,wa,n3,bb,h5,fk,10s,iw,zd,qi,ma,dp,p5,1md,g5,kg,l5,aa,el,ag,up,bj,qx,hz,cb,74,k0,17u,hj,rq,n0,k3,o3,8b,1gd,97,pv,mj,e8,fq,dy,zo|6c,ap,ab,7p,7p,5l,g5,8e,8t,bl,48,7i,64,h7,mz,d3,4f,60,82,58,i4,be,fe,c1,7j,8t,9r,re,41,6l,4x,32,3f,4d,7z,ee,l5,cu,b6,ba,dd,q3,fe,hs,b1,9h,cm,bb,s7,cf,ed,f9,93,96,65,hg,4j,he,i1,5h,ai,6p,mb,dy,oy,jc,cd,dj,9u,ve,90,cu,9p,7q,7m,6a,hf,6o,bn,8g,4p,59,6o,bz,ar,fe,ch,9m,8h,99,lx,rx,13r,v9,lg,106,pb,y5,8n,a6,4s,9t,6h,7f,i7,bx,f4,b8,7l,aa,7t,kx,aj,jg,c4,94,a9,bf,qs,9l,d9,d9,6g,7z,6t,l0,7c,ez,bd,6e,6g,7v,ic,9f,c1,9d,8h,ab,8y,mn,61,b1,9d,3m,b2,7m,iw,fj,me,hr,cs,f3,bt,yv,cj,ip,dh,84,bb,9b,od,cl,ih,dj,7d,ad,7n,o1,c4,em,c2,9e,8v,70,kc,cx,hq,eb,7p,ag,7r,gx,bk,h0,e1,cv,65,e7,wc,bf,ed,9k,85,8z,6g,hn,78,c6,ad,66,3j,81,gn|5k,an,6p,44,4q,5k,d3,69,75,6s,31,4e,4s,b7,he,ax,3f,3q,4k,3c,db,5f,as,52,69,52,4q,bs,77,bx,8f,4i,58,6o,e8,3f,4n,1p,1m,2e,2n,5j,96,hc,97,73,9e,9e,iz,9x,ev,at,85,73,6y,i0,2b,fd,c3,2z,7c,4e,e4,4s,8x,5s,4g,4k,4x,br,6o,c3,9g,69,58,60,io,5n,a8,6k,5q,66,62,f6,58,b0,6m,4g,5w,63,bt,hy,tu,in,hb,mi,jc,qh,5t,8m,4g,8e,4a,6f,c5,ad,ex,9a,7t,7p,8f,jk,6g,a4,6w,5c,64,5e,f9,65,bu,74,5a,63,5v,el,4a,aj,75,5u,62,5g,dx,6g,9w,4b,5l,76,6k,en,6s,94,6f,33,64,5v,bn,af,gp,ce,aa,bg,b9,nb,89,g4,9j,78,9c,8o,kz,7n,eg,8g,70,7u,72,h8,7a,dq,9m,5n,8p,6v,i6,7k,ck,a6,5f,8y,6q,g8,87,e6,a0,9f,3k,af,lx,6n,9v,61,3x,64,4o,by,54,9m,6q,61,2d,77,cn,67,br,9v,7i,a4,4g,kk,3k,9j,9o,5w,63,4h,c9|fw,ok,lt,dr,ip,h9,12e,8d,a3,c8,40,8d,5v,ii,lg,b0,35,5f,7c,3b,em,el,o1,kf,hs,ey,cb,yv,57,bw,8v,6a,60,5d,dd,bm,jh,ee,9r,bq,8q,mf,3f,5o,5v,54,5b,4t,a5,bq,ew,ji,az,96,6y,l4,3o,fn,i4,4i,7t,4y,fp,5y,82,7a,5f,5k,4w,al,77,dq,at,8d,84,70,ia,5x,dg,ay,7y,7p,9a,g9,7z,f3,af,81,9k,7s,j5,hn,xa,qy,nx,rz,ke,uy,7f,8y,4x,9c,4t,77,g6,7v,hv,a3,8i,7b,8n,jp,6y,eq,9w,7h,7r,82,jy,5g,d0,93,6z,6q,62,g0,5n,d1,b0,6e,71,7p,h6,7l,cy,7o,8c,8q,9q,jg,5e,6x,7t,23,7y,6c,fi,ej,l6,gq,d1,eh,b4,ro,87,fz,b7,99,98,a1,mf,7s,eo,9n,8z,9h,6b,jt,6y,fe,ae,8v,a6,86,kg,89,e2,bm,6a,9k,7d,ir,91,h6,er,dh,78,cp,qc,71,7l,9d,69,7j,6h,bu,5d,a4,8v,52,3b,8d,fj,97,ao,c4,9z,eq,4u,mo|9c,ba,9o,8t,8h,5t,f1,b3,f8,hc,5w,bg,au,qx,ny,ec,62,6l,ay,8d,mp,db,m1,gp,bn,fn,df,y2,e5,nl,jw,cl,gt,al,vn,ce,ey,bc,9c,bv,8f,lu,bu,jm,bc,aq,cd,dh,u2,c5,jf,he,80,91,8o,jo,59,of,if,6s,b1,7e,pk,2z,57,3u,2h,3p,3g,a0,a0,fb,bz,8n,a9,6w,ns,b6,hi,af,7m,af,9n,nx,ag,ga,a8,9y,b8,9w,oh,tc,19m,xx,tc,12i,s2,133,al,9u,5v,b7,7z,9d,ml,bl,i0,bv,av,d4,bs,r4,85,b2,7o,5x,8o,7e,l1,8y,g7,bp,8n,9z,8j,jz,8s,gp,cs,9d,9d,ag,nh,bt,du,a1,9c,b7,db,o5,81,ch,7j,4m,cq,7r,lj,ep,l9,e3,cd,dy,dl,xu,b3,gg,cr,8s,bb,9g,oz,a1,g8,8z,8u,7k,70,rd,bj,kd,df,bp,dk,av,tg,f7,ln,f9,99,cn,b4,rv,dz,m8,ec,df,7r,g8,10w,ar,cm,c3,9h,an,8d,ko,82,db,9j,8l,55,d7,n2,bb,gn,fv,cq,h5,60,y3,7j,cq,ar,8l,b4,8c,k4|7b,7s,ab,4z,5w,4k,bq,76,88,9q,3b,4q,60,ft,ik,aj,3c,3m,62,4c,du,6j,94,5o,4d,51,4b,ac,58,9f,8l,5i,5k,5q,ej,83,e8,9j,6b,7n,7j,ip,85,an,9g,7z,7u,8c,fv,8j,ai,9m,6b,59,5x,e9,32,dh,cx,47,72,3m,ev,7r,ca,ai,6m,6r,7i,i5,9e,c4,96,8g,75,9m,jc,5g,9j,72,4i,5j,5s,cp,6g,bw,a3,5n,6n,79,fj,gv,ot,ns,h5,kq,gy,s7,6s,7c,37,73,40,5p,di,40,6d,4g,3n,4f,3f,7x,67,a1,72,5t,6j,6x,fz,5p,ac,9s,57,6q,6f,ej,5k,av,8j,6o,5z,76,fc,82,as,7h,5o,75,87,el,5d,7y,80,3n,6p,62,cp,db,hw,gc,bo,cd,ad,r4,6s,6m,6r,5k,56,4e,9l,5j,aj,71,5c,66,5g,eu,8u,db,be,5x,97,78,io,6x,bk,8g,6u,6p,7h,ds,96,ez,bh,a3,5k,9w,l3,7i,6h,96,4w,77,58,b3,56,93,6l,4v,2g,7j,el,86,cs,as,ai,bg,5l,m1|65,6h,9x,5l,5s,54,bs,65,93,8l,2l,6b,4l,ez,jo,cs,3i,4w,7g,3x,cy,bv,hw,cs,bn,by,b4,qt,62,6m,6x,4j,62,3s,9t,5j,aj,6l,6d,5p,74,f0,8w,db,bt,7x,9b,9b,jt,6q,bk,d7,7j,6z,6o,f4,2y,ez,dh,4b,5x,4g,dl,2w,6d,55,37,4v,3a,8h,68,a1,8z,5j,61,61,et,78,ac,9v,5x,7e,6b,fy,68,av,8k,7h,86,8u,fz,hh,ri,mv,hf,nb,it,p2,5c,7y,46,6v,4s,6v,ec,5z,ca,99,4w,6a,6a,fs,6m,c4,99,7l,9q,8y,iv,6d,9j,7w,4x,62,5w,do,4m,bw,8y,6f,68,6l,g8,5z,bo,7c,68,6v,65,f3,4p,7c,6x,2s,6y,6n,d8,61,94,6c,5a,4t,5r,c5,4t,9f,7t,4o,71,5m,cb,6v,e8,9n,6n,7s,66,jj,6c,an,81,6t,94,75,g6,6h,ai,91,70,7r,7r,es,7e,dh,c3,9y,5o,bq,kq,7d,7s,bb,6z,6q,6a,c1,4s,88,5s,47,39,71,f7,67,aj,a6,a1,a3,6p,km,3x,as,8w,5f,66,5l,ck|95,cm,eu,aq,ad,7j,k8,bl,db,es,56,8g,7c,kn,pc,gn,4y,7k,an,6q,lz,g1,l9,e1,da,dw,df,wk,b5,gg,ep,8t,b7,9p,qf,9z,g8,aj,74,a4,82,ph,cz,kd,da,c1,da,ch,u5,e0,ln,fr,bf,9x,93,n7,3g,m8,h7,66,ai,6a,q6,cz,i0,h9,at,dr,cc,sm,8e,b2,a7,68,87,5u,j9,a2,g7,bt,8t,9v,7t,k6,9h,gp,d8,95,9j,9y,l8,uh,1d8,xm,pw,13k,st,138,a8,ch,5d,9z,78,8f,n0,3z,57,40,32,3g,2m,8n,9s,fb,ax,85,8x,6v,ld,8x,hi,b9,86,8t,7x,kx,99,ga,ce,9p,8t,7e,le,a9,cq,9g,ac,9c,ao,nf,7n,9u,9t,3u,b3,7p,k6,eq,m1,d3,c0,ea,c3,s9,gy,nl,f9,f3,e1,cu,uq,ax,ey,ax,8n,8g,7m,m9,cf,jm,df,9t,dv,aq,v5,c5,jf,ei,80,b3,ah,mk,d9,of,fu,f0,86,gf,111,79,ba,a5,85,9t,67,em,6q,f8,bv,8g,4w,bt,p7,ay,ec,et,ed,fj,51,u5,6d,du,at,8x,9g,8d,kn|c9,kg,mg,fw,dz,fl,yz,jp,qx,v9,9p,fm,ck,1jc,14h,rq,9m,ay,gn,ba,118,o1,19x,v8,n4,nt,n7,1pm,i1,wy,p5,dx,ig,jr,19t,dv,t2,i2,en,h0,ic,184,kb,tg,iz,i2,k1,ji,1ai,jf,wa,ty,fn,cv,dp,z2,6d,zd,t1,a2,h8,b9,16h,dd,ph,n4,cw,gx,hk,15h,fy,sk,pw,gj,ht,ih,17d,du,mg,h7,93,b3,bm,wu,hg,qx,jp,fk,fx,ie,162,1ap,1z8,1o6,11w,1t8,1ar,1t8,dz,jr,9o,i1,dv,go,13s,i4,wp,nt,gx,ik,hq,1bm,c3,lb,ew,b5,d9,da,z1,eb,od,iq,ca,d7,dc,10y,ex,ma,kp,e5,cc,e3,zj,eh,pv,g7,dw,gu,i1,16r,bx,i6,fv,5f,iw,f9,za,bx,qo,g9,by,ee,ec,vf,mq,xl,sy,gu,km,kz,1ev,hi,tk,mf,gb,e2,j6,17t,ea,rv,lm,fx,in,gl,174,ku,wd,pu,ej,i7,hi,12k,g4,103,rs,o5,bm,pd,1rd,d8,k1,kd,d0,d9,di,v1,as,kv,h2,dp,6x,h6,11d,iu,u7,nd,iy,qf,97,1m6|7z,ed,9x,85,8z,7i,js,9p,c6,cr,6m,7v,64,jh,q1,ep,5c,6w,8r,6m,hp,he,me,fn,bu,dh,e2,x9,cg,ip,cg,8n,ai,8r,ni,ac,ih,cp,a6,b4,aa,qk,ai,em,b9,8o,a7,bw,rw,cv,hq,ds,bl,8u,74,lc,2q,h0,hs,4a,a5,7a,lz,ae,f4,c4,87,83,7v,k5,cg,jg,c5,92,9y,9d,mp,8d,d9,bk,7j,85,7i,ke,7q,ez,b5,7u,7v,85,lc,ru,15c,z8,qe,11v,ou,140,a9,b1,57,ai,6t,a9,kz,g1,oy,h3,ca,dy,db,ys,8p,cu,9l,7k,7u,70,jp,7t,bn,8q,4g,6k,4n,f1,8y,fe,cs,8v,9i,71,l1,9u,ec,93,aw,ax,cs,n8,6u,a6,a5,3e,c8,74,lt,aj,fe,d6,7f,b3,b7,rt,3h,6l,43,2w,44,2r,8o,bs,l5,d4,9o,b2,al,th,cg,hs,d3,c8,ci,8w,pi,at,ed,fh,9d,cw,70,nc,bh,he,g8,bt,63,f0,vn,62,ap,8x,6j,6l,4y,eo,57,8t,8r,77,38,85,hj,9s,d3,d8,ap,dv,5i,pl,5p,c1,c2,8g,9g,6x,ia|6y,9v,9r,5v,5y,5s,dz,6k,9m,9d,4b,55,5i,g6,eq,br,4n,4g,5h,3p,du,b7,gp,df,94,9x,a5,mw,8k,g4,c4,8d,7d,7a,jp,76,eg,8w,6q,72,7b,gw,9f,dq,8n,6j,9p,8a,ib,8j,ck,b7,65,58,5z,dn,2s,e6,c6,38,6i,4m,hq,8j,ex,dw,8t,8f,7n,ld,7k,a4,aa,82,6b,5k,f0,7z,bu,7x,4w,6a,6k,hr,6i,aj,87,6g,6g,7a,ee,jf,re,no,j1,nm,iw,ta,5v,94,3z,7s,4d,5j,e4,63,8x,6o,4v,4o,4l,dq,9u,c3,9w,72,6z,7n,ic,5w,a8,7v,57,6z,58,dt,65,b0,82,60,5f,40,eg,73,9j,72,5v,9g,9c,ie,4x,8m,6u,3t,7b,5b,ex,61,as,6b,5e,7d,6j,db,5t,bx,8n,44,6w,7t,g2,46,4n,3w,2j,2a,2f,8h,8y,hc,ag,8c,c1,9m,l0,99,ev,ad,6n,8o,9q,jt,5y,fd,b1,9u,5c,a1,ly,7a,an,7e,52,5c,4p,au,3o,75,6m,3s,2x,5p,b1,5j,ax,92,8q,8x,46,kf|6q,7l,9g,5q,6z,4s,be,7a,a4,c0,59,76,7n,ho,l5,ao,4i,5m,6d,4f,d2,ep,l6,fi,bo,d4,bc,pf,8m,fz,ci,8n,b0,a0,l9,7t,eo,ai,7n,7v,7e,g2,bc,fe,cc,ap,bm,9r,lh,aa,e2,d6,9h,7h,76,ft,2s,h6,gt,54,a6,5t,hy,8r,hv,d1,9v,af,bb,o3,7r,eq,a1,8e,8r,8f,i0,8p,d0,av,7e,99,6s,ii,83,d1,al,8x,aw,89,k6,je,t6,qt,kc,qb,jn,re,6z,6x,4r,ah,4q,7g,di,63,82,6p,5s,6y,58,ca,7u,dq,9n,6s,9q,6l,is,7x,dg,dl,8m,76,7e,j3,88,f3,bj,99,8v,7j,ky,6n,8a,66,50,65,5a,c5,69,8y,8a,2y,a1,7a,i1,g0,o1,k0,ff,h7,eq,12o,68,bw,9p,61,8e,6n,fp,d4,jh,fb,c8,bb,8u,op,3d,5o,4u,3b,5i,4a,98,8v,ew,e9,8s,a7,8v,kx,92,fn,gs,f0,6h,ea,p0,h1,ok,kl,d6,jg,fo,yo,5j,a3,8g,6d,3t,9o,gd,7l,b0,av,8x,bi,4o,no,6n,cy,al,9e,8q,6y,hb'.split('|'); // počet řešení pro každé datum a den v týdnu
+const ok=(r,c)=>r>=0&&c>=0&&r<6&&c<9&&!(r===5&&c===8);
+
+// ---- stav ----
+let D,st,sel=-1,drag=null,hist=[],last=0,note='';
+let store={};try{store=JSON.parse(localStorage.getItem('kal-hlavolam')||'{}')}catch(e){}
+const save=()=>{store[key()]=st;try{localStorage.setItem('kal-hlavolam',JSON.stringify(store))}catch(e){}};
+const key=()=>D.getFullYear()+'-'+String(D.getMonth()+1).padStart(2,'0')+'-'+String(D.getDate()).padStart(2,'0');
+const fresh=()=>({p:ORI.map(()=>({o:0,r:-1,c:-1})),t:0,help:0,done:0});
+const goal=()=>[BOARD.indexOf(MON[D.getMonth()]),BOARD.indexOf(String(D.getDate())),BOARD.indexOf(WD[D.getDay()])];
+const cells=(k,o,r,c)=>ORI[k][o].map(([a,b])=>[a+r,b+c]);
+const grid=skip=>{const g=Array(54).fill(-1);g[53]=99;st.p.forEach((p,k)=>{if(p.r>=0&&k!==skip)cells(k,p.o,p.r,p.c).forEach(([r,c])=>g[r*9+c]=k)});return g};
+const fits=(k,o,r,c,g=grid(k))=>cells(k,o,r,c).every(([a,b])=>ok(a,b)&&g[a*9+b]<0);
+const time=()=>{const s=Math.round(st.t/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+// ---- řešič: vždy zaplní první volné políčko, slepé uličky pozná podle velikosti volných oblastí ----
+const UNI=ORI.map(a=>{const seen=new Set;return a.map((q,o)=>[q,o]).filter(([q])=>{const s=q.map(String).sort().join();return !seen.has(s)&&seen.add(s)})});
+function solve(g,used){
+  const seen=new Uint8Array(54);
+  for(let i=0;i<54;i++)if(g[i]<0&&!seen[i]){let n=0;const q=[i];seen[i]=1;while(q.length){const x=q.pop(),c=x%9;n++;for(const y of[x-9,x+9,c?x-1:-1,c<8?x+1:-1])if(y>=0&&y<54&&g[y]<0&&!seen[y]){seen[y]=1;q.push(y)}}if(n%5)return null}
+  const f=g.findIndex(x=>x<0);if(f<0)return[];
+  const R=Math.floor(f/9),C=f%9;
+  for(let k=0;k<10;k++)if(!used[k])for(const[q,o]of UNI[k]){
+    const c=C-Math.min(...q.filter(x=>!x[0]).map(x=>x[1]));
+    if(!q.every(([a,b])=>ok(a+R,b+c)&&g[(a+R)*9+b+c]<0))continue;
+    q.forEach(([a,b])=>g[(a+R)*9+b+c]=k);used[k]=1;
+    const s=solve(g,used);if(s){s.push({k,o,r:R,c});return s}
+    q.forEach(([a,b])=>g[(a+R)*9+b+c]=-1);used[k]=0;
+  }
+  return null;
+}
+const fromHere=()=>{const g=grid();for(const x of goal()){if(g[x]>=0)return null;g[x]=99}return solve(g,st.p.map(p=>p.r>=0))};
+
+// ---- kreslení ----
+const X0=40,Y0=40,TY=715,SW=196,SH=215,TS=.42;
+function outline(q,ins=2.5){
+  const has=(r,c)=>q.some(x=>x[0]===r&&x[1]===c),E={};
+  q.forEach(([r,c])=>{const a=(y,x,y2,x2)=>E[y+','+x]=[y2,x2];if(!has(r-1,c))a(r,c,r,c+1);if(!has(r,c+1))a(r,c+1,r+1,c+1);if(!has(r+1,c))a(r+1,c+1,r+1,c);if(!has(r,c-1))a(r+1,c,r,c)});
+  const s=Object.keys(E)[0].split(',').map(Number),pts=[];let p=s;
+  do{pts.push(p);p=E[p]}while(p[0]!==s[0]||p[1]!==s[1]);
+  const n=pts.length,out=[];
+  for(let i=0;i<n;i++){const a=pts[(i+n-1)%n],b=pts[i],c=pts[(i+1)%n],d1=[b[0]-a[0],b[1]-a[1]],d2=[c[0]-b[0],c[1]-b[1]];
+    if(d1[0]===d2[0]&&d1[1]===d2[1])continue;
+    out.push([b[1]*100-(d1[0]+d2[0])*ins,b[0]*100+(d1[1]+d2[1])*ins].join(' '))}
+  return'M'+out.join('L')+'Z';
+}
+let seed=7;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+const grain=n=>{let s='';for(let i=0;i<n;i++){const y=(i+rand()*.8)*300/n,a=rand()*7-3.5,w=1+rand()*2.2;s+=`<path d="M0 ${y}C100 ${y+a} 200 ${y-a} 300 ${y}" stroke-width="${w}" opacity="${.12+rand()*.25}"/>`}return s};
+function scene(){
+  let h=`<defs>${TONE.map((t,k)=>[0,90].map(a=>`<pattern id="w${k}_${a}" width="300" height="300" patternUnits="userSpaceOnUse" patternTransform="rotate(${a}) translate(${k*37} ${k*53})"><rect width="300" height="300" fill="${t}"/><g fill="none" stroke="#a8703a">${grain(22)}</g></pattern>`).join('')).join('')}</defs>
+  <rect x="6" y="14" width="968" height="678" rx="52" fill="#120904" opacity=".55"/>
+  <rect width="980" height="680" rx="52" fill="url(#w1_0)"/><rect x="2" y="2" width="976" height="676" rx="50" fill="none" stroke="#f8dfb4" stroke-width="4" opacity=".6"/>
+  <path d="M40 40H940V540H840V640H40Z" fill="#f1e8da" stroke="#6b3d1c" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M44 640V44H936" fill="none" stroke="#5a3a22" stroke-width="10" opacity=".28"/>`;
+  BOARD.forEach((t,i)=>{if(t==='.'||t==='#')return;const n=/\d/.test(t);h+=`<text class="lbl${n?' n':''}" x="${X0+(i%9)*100+50}" y="${Y0+Math.floor(i/9)*100+(n?71:t.length<3?67:65)}"${t.length<3&&!n?' style="font-size:54px"':''}>${t}</text>`});
+  h+='<g id="goal"></g><g id="ghost"></g><g id="pcs"></g>';
+  S.innerHTML=h;
+  ORI.forEach((_,k)=>{const g=document.createElementNS(NS,'g');g.id='p'+k;g.setAttribute('class','pc');g.tabIndex=0;g.setAttribute('role','button');g.setAttribute('aria-label','Dílek '+Object.keys(SHAPES)[k]);
+    g.addEventListener('pointerdown',e=>down(e,k));
+    g.addEventListener('focus',()=>{if(!drag&&sel!==k){sel=k;marks()}});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=k;turn(0)}});
+    $('pcs').append(g)});
+}
+const box=q=>[Math.max(...q.map(x=>x[0]))+1,Math.max(...q.map(x=>x[1]))+1];
+function shape(k){
+  const o=st.p[k].o,q=ORI[k][o],d=outline(q),[h,w]=box(q),up=drag&&drag.k===k&&drag.moved;
+  $('p'+k).innerHTML=`<rect class="hit" x="${w*50-Math.max(w*50,up||st.p[k].r>=0?0:220)}" y="${h*50-Math.max(h*50,up||st.p[k].r>=0?0:235)}" width="${Math.max(w*100,up||st.p[k].r>=0?0:440)}" height="${Math.max(h*100,up||st.p[k].r>=0?0:470)}" fill="none" ${st.p[k].r>=0||up?'':'pointer-events="all"'}/>
+  <path d="${d}" fill="#1a0c05" stroke="#1a0c05" stroke-width="4" stroke-linejoin="round" opacity="${up?.35:.6}" transform="translate(${up?'14 30':'3 8'})"/>
+  <path class="rim" d="${d}" fill="url(#w${k}_${o&1?90:0})" stroke-linejoin="round"/>
+  <path d="${outline(q,7)}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-linejoin="round" opacity=".4"/>`;
+}
+function place(k){
+  const p=st.p[k],g=$('p'+k);let x,y,s=1;
+  if(drag&&drag.k===k&&drag.moved){x=drag.x;y=drag.y}
+  else if(p.r>=0){x=X0+p.c*100;y=Y0+p.r*100}
+  else{const[h,w]=box(ORI[k][p.o]);s=TS;x=(k%5+.5)*SW-w*50*s;y=TY+(Math.floor(k/5)+.5)*SH-h*50*s}
+  g.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
+}
+function marks(){
+  ORI.forEach((_,k)=>{$('p'+k).setAttribute('class','pc'+(k===sel?' sel':'')+(drag&&drag.k===k?' drag':''))});
+  $('rot').disabled=$('flip').disabled=sel<0||!!st.done;$('undo').disabled=!hist.length||!!st.done;$('hint').disabled=$('solve').disabled=!!st.done;
+}
+function draw(){
+  ORI.forEach((_,k)=>{shape(k);place(k)});marks();
+  $('goal').innerHTML=goal().map(i=>`<rect x="${X0+i%9*100+7}" y="${Y0+Math.floor(i/9)*100+7}" width="86" height="86" rx="10" fill="none" stroke="#d8402f" stroke-width="7"/>`).join('');
+  $('dn').textContent=`${WDL[D.getDay()]} ${D.getDate()}. ${ML[D.getMonth()]}`;
+  const n=parseInt(COUNTS[D.getMonth()].split(',')[(D.getDate()-1)*7+(D.getDay()+6)%7],36);
+  $('cnt').textContent=`${D.getFullYear()}, ${n} ${n===1?'možné řešení':n<5?'možná řešení':'možných řešení'}`;
+  $('date').value=key();
+  const w=Object.values(store).filter(x=>x.done&&!x.help).length;
+  $('stat').textContent=w?`Bez nápovědy vyřešeno dní: ${w}.`:'';
+  S.classList.toggle('win',!!st.done);$('say').classList.toggle('win',!!st.done);tell();
+}
+function tell(){
+  let m=note;const left=st.p.filter(p=>p.r<0).length;
+  if(st.done)m=st.help===2?'Takhle vypadá jedno z řešení.':`Hotovo za ${time()}${st.help?' s nápovědou':''}. Gratuluju!`;
+  else if(!m){const g=grid(),b=goal().filter(i=>g[i]>=0).map(i=>BOARD[i]);
+    if(!left){const u=g.map((x,i)=>x<0?BOARD[i]:0).filter(Boolean),mo=u.find(x=>MON.includes(x)),da=u.find(x=>/\d/.test(x)),we=u.find(x=>WD.includes(x));
+      m=mo&&da&&we?`Vyšlo ti jiné datum: ${we} ${da}. ${ML[MON.indexOf(mo)]}.`:'Všechno leží, ale datum nesedí.'}
+    else if(b.length)m=`Zakryté políčko: ${b.join(', ')}. To má zůstat vidět.`;
+    else m=left===10?'Přetáhni první dílek na desku. Klepnutím ho otočíš.':`Zbývá dílků: ${left}`}
+  if($('say').textContent!==m)$('say').textContent=m;
+}
+
+// ---- tahy ----
+const push=()=>{hist.push(JSON.stringify(st.p));if(hist.length>200)hist.shift();if(!last)last=Date.now()};
+function after(){note='';if(!st.done&&st.p.every(p=>p.r>=0)){const g=grid();if(goal().every(i=>g[i]<0)){tick();st.done=1;sel=-1}}save();draw()}
+function turn(f){
+  if(sel<0||st.done)return;const p=st.p[sel];
+  // překlopení je vždy zrcadlo zleva doprava v aktuálním natočení
+  const o=f?((p.o&4)^4)|(4-(p.o&3))%4:(p.o&4)|((p.o+1)&3);
+  if(drag&&drag.moved){p.o=o;centre();shape(sel);place(sel);ghost();return}
+  push();const a=p.r;p.o=o;
+  if(a>=0&&!fits(sel,o,p.r,p.c)){p.r=p.c=-1;after();note='Na místě se otočit nevejde, dílek je zpátky dole.';tell();return}
+  after();
+}
+function pt(e){const m=S.getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]}
+function centre(){const[h,w]=box(ORI[drag.k][st.p[drag.k].o]);drag.x=drag.px-w*50;drag.y=drag.py-h*50-drag.lift*(h*50+45);drag.gx=drag.gy=null}
+function snap(){const k=drag.k,o=st.p[k].o,r=Math.round((drag.y-Y0)/100),c=Math.round((drag.x-X0)/100),g=grid(k);
+  let best=null;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(fits(k,o,r+a,c+b,g)){const d=Math.hypot(drag.x-X0-(c+b)*100,drag.y-Y0-(r+a)*100);if(d<85&&(!best||d<best[2]))best=[r+a,c+b,d]}return best}
+function ghost(){const b=drag&&drag.moved&&snap();$('ghost').innerHTML=b?`<path transform="translate(${X0+b[1]*100} ${Y0+b[0]*100})" d="${outline(ORI[drag.k][st.p[drag.k].o],4)}" fill="#8d4c25" opacity=".32"/>`:''}
+function down(e,k){
+  if(st.done||drag||e.button>0)return;e.preventDefault();
+  sel=k;const[x,y]=pt(e),p=st.p[k];
+  drag={k,id:e.pointerId,sx:e.clientX,sy:e.clientY,px:x,py:y,lift:e.pointerType==='touch'?1:0,was:{...p},before:JSON.stringify(st.p)};
+  if(p.r>=0){drag.gx=x-X0-p.c*100;drag.gy=y-Y0-p.r*100}
+  $('p'+k).focus({preventScroll:true});marks();
+}
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  [drag.px,drag.py]=pt(e);
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=1;const p=st.p[drag.k];p.r=p.c=-1;$('pcs').append($('p'+drag.k));if(!last)last=Date.now();
+    if(drag.gx!=null){drag.x=drag.px-drag.gx;drag.y=drag.py-drag.gy}else centre();shape(drag.k)}
+  if(drag.gx!=null){drag.x=drag.px-drag.gx;drag.y=drag.py-drag.gy-drag.lift*60}else centre();
+  place(drag.k);ghost();
+});
+function up(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag,p=st.p[d.k];
+  if(!d.moved){drag=null;if(e.type==='pointerup')turn(0);return}
+  const b=e.type==='pointerup'&&snap();drag=null;$('ghost').innerHTML='';
+  if(b){p.r=b[0];p.c=b[1]}
+  else if(d.was.r>=0&&d.py<700){Object.assign(p,d.was)}
+  if(JSON.stringify(st.p)!==d.before){hist.push(d.before)}
+  after();
+}
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey){if(e.key.toLowerCase()==='z'&&!e.altKey){e.preventDefault();undo()}return}
+  if(e.key==='r'||e.key==='R')turn(0);else if(e.key==='f'||e.key==='F')turn(1);
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel>=0&&!drag&&!st.done&&st.p[sel].r>=0){push();st.p[sel].r=st.p[sel].c=-1;after()}
+});
+function undo(){if(hist.length&&!st.done&&!drag){st.p=JSON.parse(hist.pop());after()}}
+
+// ---- datum, stopky, tlačítka ----
+function tick(){if(last){const n=Date.now();if(!st.done)st.t+=n-last;last=n}}
+function go(d){if(st){tick();if(st.t||st.done)save()}D=d;st=store[key()]||fresh();hist=[];sel=-1;note='';last=0;draw()}
+const shift=n=>go(new Date(D.getFullYear(),D.getMonth(),D.getDate()+n));
+const now=()=>{const d=new Date;return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+setInterval(()=>{if(last&&!document.hidden&&!st.done){tick();if(!drag)save()}},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();if(last&&!drag)save();last=0}else if(!st.done&&st.p.some(p=>p.r>=0))last=Date.now()});
+$('rot').onclick=()=>turn(0);$('flip').onclick=()=>turn(1);$('undo').onclick=undo;
+$('clear').onclick=()=>{st=fresh();hist=[];last=0;sel=-1;after()};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('today').onclick=()=>go(now());
+$('rnd').onclick=()=>go(new Date(D.getFullYear(),0,1+Math.floor(Math.random()*365)));
+$('date').onclick=e=>{try{e.target.showPicker()}catch(x){}};
+$('date').onchange=e=>{const v=e.target.value.split('-').map(Number);if(v.length===3&&v[0]>999)go(new Date(v[0],v[1]-1,v[2]))};
+$('hint').onclick=()=>{
+  const s=fromHere();if(!s){note='Z tohohle rozložení už to nevyjde. Vrať některý dílek a zkus to jinak.';tell();return}
+  push();const x=s[Math.floor(Math.random()*s.length)];st.p[x.k]={o:x.o,r:x.r,c:x.c};st.help=1;after();sel=st.done?-1:x.k;marks()};
+$('solve').onclick=()=>{
+  push();let s=fromHere();if(!s){st.p.forEach(p=>p.r=p.c=-1);s=fromHere()}
+  if(s){s.forEach(x=>st.p[x.k]={o:x.o,r:x.r,c:x.c});st.help=2;after()}};
+scene();go(now());
+}
+</script>
+</body>
+</html>
