@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kalendářový hlavolam</title>
-<meta name="claude:search" content="Dřevěný kalendářový hlavolam online v češtině. Hráč skládá deset dílků z pěti čtverečků (pentomina) na desku tak, aby zůstal odkrytý jen měsíc, den a den v týdnu zvoleného data. Umí otáčení, překlápění, nápovědu, řešení a stopky. Vzhled světlé překližky na tmavém stole. Calendar puzzle, daily pentomino puzzle.">
+<meta name="claude:search" content="Dřevěný kalendářový hlavolam online v češtině. Hráč skládá deset dílků z pěti čtverečků (pentomina) na desku tak, aby zůstal odkrytý jen měsíc, den a den v týdnu zvoleného data. Umí otáčení, překlápění, nápovědu, řešení a stopky. Jazyky čeština, angličtina a němčina. Vzhled světlé překližky na tmavém stole. Calendar puzzle, daily pentomino puzzle.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
 <style>
 :root{color-scheme:dark;--table:#2b1a11;--ink:#fbeedb;--soft:#d9bf9f;--birch:#e6bf82;--burn:#4a2411;--red:#d8402f}
@@ -22,11 +22,15 @@ button:disabled{opacity:.45;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 main{max-width:1120px;margin:auto;padding:14px 16px 32px;display:grid;gap:10px}
 h1{font-size:17px;font-weight:500;margin:0;color:var(--soft)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#langs{display:flex;background:#1c100a;border-radius:10px;flex:none}
+#langs button{background:none;padding:0;width:44px;color:var(--soft)}
+#langs button[aria-pressed=true]{background:var(--birch);color:var(--burn)}
 .day{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;text-align:center}
 .day button{padding:0;font-size:24px;line-height:1}
 .pick{position:relative;border-radius:10px;padding:2px 0}
 .pick:focus-within{outline:3px solid #fff}
-.pick b{display:block;font-size:clamp(19px,5.6vw,28px);line-height:1.2;white-space:nowrap;font-weight:700}
+.pick b{display:block;font-size:clamp(19px,5.6vw,28px);line-height:34px;white-space:nowrap;font-weight:700}
 .pick span{color:var(--soft);font-size:15px}
 .pick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #say{margin:0;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:500}
@@ -54,7 +58,7 @@ svg{max-width:min(100%,calc((100dvh - 64px)*.87))}
 </head>
 <body>
 <main>
-<h1>Kalendářový hlavolam</h1>
+<header><h1 id="h1">Kalendářový hlavolam</h1><div id="langs" role="group" aria-label="Jazyk / Language / Sprache"><button data-l="cs" lang="cs" aria-label="Čeština">CZ</button><button data-l="en" lang="en" aria-label="English">EN</button><button data-l="de" lang="de" aria-label="Deutsch">DE</button></div></header>
 <div class="day">
 <button id="prev" aria-label="Předchozí den">‹</button>
 <div class="pick"><b id="dn"></b><span id="cnt"></span><input type="date" id="date" aria-label="Vybrat datum"></div>
@@ -72,10 +76,10 @@ svg{max-width:min(100%,calc((100dvh - 64px)*.87))}
 <button id="rnd">Náhodně</button>
 <button id="solve">Řešení</button>
 </div>
-<details><summary>Jak se hraje</summary>
-<p>Polož všech deset dílků tak, aby zůstala odkrytá jen tři políčka: měsíc, den a den v týdnu. Na desce jsou červeně orámovaná.</p>
-<p>Dílek přetáhni prstem nebo myší. Klepnutím ho otočíš, tlačítkem Překlopit ho obrátíš na rub. Na počítači fungují i klávesy R (otočit), F (překlopit) a Delete (vrátit z desky), a to i během tažení.</p>
-<p>Rozehrané dny se ukládají v tomto prohlížeči. <span id="stat"></span></p>
+<details><summary id="how"></summary>
+<p id="h_1"></p>
+<p id="h_2"></p>
+<p><span id="h_3"></span> <span id="stat"></span></p>
 </details>
 </main>
 <script>
@@ -84,7 +88,30 @@ const $=i=>document.getElementById(i),S=$('s'),NS='http://www.w3.org/2000/svg';
 // ---- deska: 9 sloupců × 6 řad, pravý dolní roh chybí ----
 const BOARD=['LED ÚNO BŘE DUB 1 2 3 Po Út','KVĚ 4 5 6 7 8 9 St .','ČVN 10 11 12 13 31 15 Čt .','ČVC 16 17 18 19 20 21 Pá So','SRP 22 23 24 25 26 27 . Ne','ZÁŘ ŘÍJ LIS PRO 28 29 30 14 #'].join(' ').split(' ');
 const MON='LED ÚNO BŘE DUB KVĚ ČVN ČVC SRP ZÁŘ ŘÍJ LIS PRO'.split(' '),WD='Ne Po Út St Čt Pá So'.split(' ');
-const WDL=['Neděle','Pondělí','Úterý','Středa','Čtvrtek','Pátek','Sobota'],ML='ledna února března dubna května června července srpna září října listopadu prosince'.split(' ');
+// ---- jazyky: měsíce od ledna, dny od neděle; deska uvnitř počítá s českými zkratkami, překládá se jen popisek ----
+const pl=(n,a,b,c)=>n===1?a:n>1&&n<5?b:c;
+const T={
+cs:{title:'Kalendářový hlavolam',mon:MON,wd:WD,
+ days:'Neděle Pondělí Úterý Středa Čtvrtek Pátek Sobota'.split(' '),months:'ledna února března dubna května června července srpna září října listopadu prosince'.split(' '),
+ date:(w,d,m)=>`${w} ${d}. ${m}`,count:n=>`${n} ${pl(n,'možné řešení','možná řešení','možných řešení')}`,
+ rot:'Otočit',flip:'Překlopit',undo:'Zpět',hint:'Nápověda',clear:'Od začátku',today:'Dnešek',rnd:'Náhodně',solve:'Řešení',prev:'Předchozí den',next:'Další den',pick:'Vybrat datum',board:'Deska a dílky hlavolamu',piece:'Dílek',
+ how:'Jak se hraje',h_1:'Polož všech deset dílků tak, aby zůstala odkrytá jen tři políčka: měsíc, den a den v týdnu. Na desce jsou červeně orámovaná.',h_2:'Dílek přetáhni prstem nebo myší. Klepnutím ho otočíš, tlačítkem Překlopit ho obrátíš na rub. Na počítači fungují i klávesy R (otočit), F (překlopit) a Delete (vrátit z desky), a to i během tažení.',h_3:'Rozehrané dny se ukládají v tomto prohlížeči.',
+ stat:n=>`Bez nápovědy vyřešeno dní: ${n}.`,solved:'Takhle vypadá jedno z řešení.',done:(t,h)=>`Hotovo za ${t}${h?' s nápovědou':''}. Gratuluju!`,other:x=>`Vyšlo ti jiné datum: ${x}.`,bad:'Všechno leží, ale datum nesedí.',cover:(x)=>`Zakryté políčko: ${x}. To má zůstat vidět.`,start:'Přetáhni první dílek na desku. Klepnutím ho otočíš.',left:n=>`Zbývá dílků: ${n}`,noturn:'Na místě se otočit nevejde, dílek je zpátky dole.',dead:'Z tohohle rozložení už to nevyjde. Vrať některý dílek a zkus to jinak.'},
+en:{title:'Calendar puzzle',mon:'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),wd:'Su Mo Tu We Th Fr Sa'.split(' '),
+ days:'Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '),months:'January February March April May June July August September October November December'.split(' '),
+ date:(w,d,m)=>`${w}, ${d} ${m}`,count:n=>`${n} possible solution${n===1?'':'s'}`,
+ rot:'Rotate',flip:'Flip',undo:'Undo',hint:'Hint',clear:'Start over',today:'Today',rnd:'Random',solve:'Solution',prev:'Previous day',next:'Next day',pick:'Choose a date',board:'Puzzle board and pieces',piece:'Piece',
+ how:'How to play',h_1:'Place all ten pieces so that only three squares stay uncovered: the month, the day and the weekday. They are outlined in red on the board.',h_2:'Drag a piece with your finger or mouse. Tap it to rotate it, or use the Flip button to turn it over. On a computer you can also press R (rotate), F (flip) and Delete (take off the board), even while dragging.',h_3:'Games in progress are saved in this browser.',
+ stat:n=>`Days solved without help: ${n}.`,solved:'This is one of the solutions.',done:(t,h)=>`Solved in ${t}${h?' with hints':''}. Well done!`,other:x=>`You made a different date: ${x}.`,bad:'Every piece is placed, but the date is wrong.',cover:x=>`Covered: ${x}. This should stay visible.`,start:'Drag the first piece onto the board. Tap it to rotate.',left:n=>`Pieces left: ${n}`,noturn:'There is no room to turn it there, so the piece is back below.',dead:'This layout can no longer be solved. Take a piece off and try another way.'},
+de:{title:'Kalenderpuzzle',mon:'JAN FEB MÄR APR MAI JUN JUL AUG SEP OKT NOV DEZ'.split(' '),wd:'So Mo Di Mi Do Fr Sa'.split(' '),
+ days:'Sonntag Montag Dienstag Mittwoch Donnerstag Freitag Samstag'.split(' '),months:'Januar Februar März April Mai Juni Juli August September Oktober November Dezember'.split(' '),
+ date:(w,d,m)=>`${w}, ${d}. ${m}`,count:n=>`${n} mögliche ${n===1?'Lösung':'Lösungen'}`,
+ rot:'Drehen',flip:'Wenden',undo:'Zurück',hint:'Tipp',clear:'Neu starten',today:'Heute',rnd:'Zufall',solve:'Lösung',prev:'Vorheriger Tag',next:'Nächster Tag',pick:'Datum wählen',board:'Spielbrett und Teile',piece:'Teil',
+ how:'So wird gespielt',h_1:'Lege alle zehn Teile so, dass nur drei Felder frei bleiben: Monat, Tag und Wochentag. Sie sind auf dem Brett rot umrandet.',h_2:'Ziehe ein Teil mit dem Finger oder der Maus. Durch Antippen drehst du es, mit Wenden legst du es auf die Rückseite. Am Computer gehen auch die Tasten R (drehen), F (wenden) und Entf (vom Brett nehmen), auch beim Ziehen.',h_3:'Angefangene Tage werden in diesem Browser gespeichert.',
+ stat:n=>`Ohne Hilfe gelöste Tage: ${n}.`,solved:'So sieht eine der Lösungen aus.',done:(t,h)=>`Gelöst in ${t}${h?' mit Tipps':''}. Glückwunsch!`,other:x=>`Du hast ein anderes Datum gelegt: ${x}.`,bad:'Alle Teile liegen, aber das Datum stimmt nicht.',cover:x=>`Verdeckt: ${x}. Das soll sichtbar bleiben.`,start:'Ziehe das erste Teil auf das Brett. Antippen dreht es.',left:n=>`Übrige Teile: ${n}`,noturn:'Dort ist kein Platz zum Drehen, das Teil liegt wieder unten.',dead:'So geht es nicht mehr auf. Nimm ein Teil weg und versuche es anders.'}};
+let L;try{L=localStorage.getItem('kal-hlavolam-jazyk')}catch(e){}
+if(!T[L]){const n=(navigator.language||'cs').slice(0,2).toLowerCase();L=n==='de'?'de':n==='cs'||n==='sk'?'cs':'en'}
+const lab=t=>MON.includes(t)?T[L].mon[MON.indexOf(t)]:WD.includes(t)?T[L].wd[WD.indexOf(t)]:t;
 // ---- deset dílků [řada, sloupec] ----
 const SHAPES={I:'00 10 20 30 40',L:'00 01 02 03 10',T:'00 01 02 11 21',N:'01 11 10 20 30',Y:'00 10 20 30 11',U:'00 01 11 21 20',P:'00 01 10 11 21',V:'02 12 20 21 22',Z:'02 12 11 10 20',F:'01 11 21 12 20'};
 const TONE=['#e2b877','#ecc890','#dcae6c','#e8c186','#d9a965','#eccb96','#e0b473','#e6bd80','#d6a563','#e9c58c'];
@@ -145,10 +172,10 @@ function scene(){
   <rect width="980" height="680" rx="52" fill="url(#w1_0)"/><rect x="2" y="2" width="976" height="676" rx="50" fill="none" stroke="#f8dfb4" stroke-width="4" opacity=".6"/>
   <path d="M40 40H940V540H840V640H40Z" fill="#f1e8da" stroke="#6b3d1c" stroke-width="7" stroke-linejoin="round"/>
   <path d="M44 640V44H936" fill="none" stroke="#5a3a22" stroke-width="10" opacity=".28"/>`;
-  BOARD.forEach((t,i)=>{if(t==='.'||t==='#')return;const n=/\d/.test(t);h+=`<text class="lbl${n?' n':''}" x="${X0+(i%9)*100+50}" y="${Y0+Math.floor(i/9)*100+(n?71:t.length<3?67:65)}"${t.length<3&&!n?' style="font-size:54px"':''}>${t}</text>`});
+  BOARD.forEach((t,i)=>{if(t==='.'||t==='#')return;const n=/\d/.test(t);h+=`<text class="lbl${n?' n':''}" x="${X0+(i%9)*100+50}" y="${Y0+Math.floor(i/9)*100+(n?71:t.length<3?67:65)}"${t.length<3&&!n?' style="font-size:54px"':''} data-t="${t}">${lab(t)}</text>`});
   h+='<g id="goal"></g><g id="ghost"></g><g id="pcs"></g>';
   S.innerHTML=h;
-  ORI.forEach((_,k)=>{const g=document.createElementNS(NS,'g');g.id='p'+k;g.setAttribute('class','pc');g.tabIndex=0;g.setAttribute('role','button');g.setAttribute('aria-label','Dílek '+Object.keys(SHAPES)[k]);
+  ORI.forEach((_,k)=>{const g=document.createElementNS(NS,'g');g.id='p'+k;g.setAttribute('class','pc');g.tabIndex=0;g.setAttribute('role','button');
     g.addEventListener('pointerdown',e=>down(e,k));
     g.addEventListener('focus',()=>{if(!drag&&sel!==k){sel=k;marks()}});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=k;turn(0)}});
@@ -176,22 +203,22 @@ function marks(){
 function draw(){
   ORI.forEach((_,k)=>{shape(k);place(k)});marks();
   $('goal').innerHTML=goal().map(i=>`<rect x="${X0+i%9*100+7}" y="${Y0+Math.floor(i/9)*100+7}" width="86" height="86" rx="10" fill="none" stroke="#d8402f" stroke-width="7"/>`).join('');
-  $('dn').textContent=`${WDL[D.getDay()]} ${D.getDate()}. ${ML[D.getMonth()]}`;
+  $('dn').textContent=T[L].date(T[L].days[D.getDay()],D.getDate(),T[L].months[D.getMonth()]);fitDate();
   const n=parseInt(COUNTS[D.getMonth()].split(',')[(D.getDate()-1)*7+(D.getDay()+6)%7],36);
-  $('cnt').textContent=`${D.getFullYear()}, ${n} ${n===1?'možné řešení':n<5?'možná řešení':'možných řešení'}`;
+  $('cnt').textContent=`${D.getFullYear()}, ${T[L].count(n)}`;
   $('date').value=key();
   const w=Object.values(store).filter(x=>x.done&&!x.help).length;
-  $('stat').textContent=w?`Bez nápovědy vyřešeno dní: ${w}.`:'';
+  $('stat').textContent=w?T[L].stat(w):'';
   S.classList.toggle('win',!!st.done);$('say').classList.toggle('win',!!st.done);tell();
 }
 function tell(){
   let m=note;const left=st.p.filter(p=>p.r<0).length;
-  if(st.done)m=st.help===2?'Takhle vypadá jedno z řešení.':`Hotovo za ${time()}${st.help?' s nápovědou':''}. Gratuluju!`;
-  else if(!m){const g=grid(),b=goal().filter(i=>g[i]>=0).map(i=>BOARD[i]);
+  if(st.done)m=st.help===2?T[L].solved:T[L].done(time(),st.help);
+  else if(!m){const g=grid(),b=goal().filter(i=>g[i]>=0).map(i=>lab(BOARD[i]));
     if(!left){const u=g.map((x,i)=>x<0?BOARD[i]:0).filter(Boolean),mo=u.find(x=>MON.includes(x)),da=u.find(x=>/\d/.test(x)),we=u.find(x=>WD.includes(x));
-      m=mo&&da&&we?`Vyšlo ti jiné datum: ${we} ${da}. ${ML[MON.indexOf(mo)]}.`:'Všechno leží, ale datum nesedí.'}
-    else if(b.length)m=`Zakryté políčko: ${b.join(', ')}. To má zůstat vidět.`;
-    else m=left===10?'Přetáhni první dílek na desku. Klepnutím ho otočíš.':`Zbývá dílků: ${left}`}
+      m=mo&&da&&we?T[L].other(T[L].date(lab(we),da,T[L].months[MON.indexOf(mo)])):T[L].bad}
+    else if(b.length)m=T[L].cover(b.join(', '));
+    else m=left===10?T[L].start:T[L].left(left)}
   if($('say').textContent!==m)$('say').textContent=m;
 }
 
@@ -204,7 +231,7 @@ function turn(f){
   const o=f?((p.o&4)^4)|(4-(p.o&3))%4:(p.o&4)|((p.o+1)&3);
   if(drag&&drag.moved){p.o=o;centre();shape(sel);place(sel);ghost();return}
   push();const a=p.r;p.o=o;
-  if(a>=0&&!fits(sel,o,p.r,p.c)){p.r=p.c=-1;after();note='Na místě se otočit nevejde, dílek je zpátky dole.';tell();return}
+  if(a>=0&&!fits(sel,o,p.r,p.c)){p.r=p.c=-1;after();note=T[L].noturn;tell();return}
   after();
 }
 function pt(e){const m=S.getScreenCTM();return[(e.clientX-m.e)/m.a,(e.clientY-m.f)/m.d]}
@@ -259,12 +286,24 @@ $('rnd').onclick=()=>go(new Date(D.getFullYear(),0,1+Math.floor(Math.random()*36
 $('date').onclick=e=>{try{e.target.showPicker()}catch(x){}};
 $('date').onchange=e=>{const v=e.target.value.split('-').map(Number);if(v.length===3&&v[0]>999)go(new Date(v[0],v[1]-1,v[2]))};
 $('hint').onclick=()=>{
-  const s=fromHere();if(!s){note='Z tohohle rozložení už to nevyjde. Vrať některý dílek a zkus to jinak.';tell();return}
+  const s=fromHere();if(!s){note=T[L].dead;tell();return}
   push();const x=s[Math.floor(Math.random()*s.length)];st.p[x.k]={o:x.o,r:x.r,c:x.c};st.help=1;after();sel=st.done?-1:x.k;marks()};
 $('solve').onclick=()=>{
   push();let s=fromHere();if(!s){st.p.forEach(p=>p.r=p.c=-1);s=fromHere()}
   if(s){s.forEach(x=>st.p[x.k]={o:x.o,r:x.r,c:x.c});st.help=2;after()}};
-scene();go(now());
+function fitDate(){const b=$('dn');b.style.fontSize='';const r=b.clientWidth/b.scrollWidth;if(r<1)b.style.fontSize=parseFloat(getComputedStyle(b).fontSize)*r*.98+'px'}
+function lang(l){
+  L=l;const t=T[L];document.documentElement.lang=L;document.title=t.title;$('h1').textContent=t.title;
+  for(const i of['rot','flip','undo','hint','clear','today','rnd','solve','how','h_1','h_2','h_3'])$(i).textContent=t[i];
+  $('prev').setAttribute('aria-label',t.prev);$('next').setAttribute('aria-label',t.next);$('date').setAttribute('aria-label',t.pick);S.setAttribute('aria-label',t.board);
+  S.querySelectorAll('[data-t]').forEach(e=>e.textContent=lab(e.dataset.t));
+  Object.keys(SHAPES).forEach((n,k)=>$('p'+k).setAttribute('aria-label',t.piece+' '+n));
+  document.querySelectorAll('#langs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===L));
+  note='';if(st)draw();
+}
+$('langs').onclick=e=>{const l=e.target.dataset.l;if(l){lang(l);try{localStorage.setItem('kal-hlavolam-jazyk',l)}catch(x){}}};
+addEventListener('resize',fitDate);if(document.fonts)document.fonts.ready.then(fitDate);
+scene();lang(L);go(now());
 }
 </script>
 </body>
