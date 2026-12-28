@@ -41,7 +41,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 details{color:var(--soft)}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:500}
 details p{margin:0 0 10px;max-width:60ch}
 svg{display:block;width:100%;max-width:620px;margin:auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:visible}
-.pc{cursor:grab;touch-action:none;outline:none}
+.pc{cursor:grab;outline:none}.pc,.pc *{touch-action:none}
 .pc.drag{cursor:grabbing}
 .pc .rim{stroke:#7a4a22;stroke-width:3}
 .pc.sel .rim,.pc:focus-visible .rim{stroke:#fff;stroke-width:7}
@@ -175,7 +175,7 @@ function scene(){
   BOARD.forEach((t,i)=>{if(t==='.'||t==='#')return;const n=/\d/.test(t);h+=`<text class="lbl${n?' n':''}" x="${X0+(i%9)*100+50}" y="${Y0+Math.floor(i/9)*100+(n?71:t.length<3?67:65)}"${t.length<3&&!n?' style="font-size:54px"':''} data-t="${t}">${lab(t)}</text>`});
   h+='<g id="goal"></g><g id="ghost"></g><g id="pcs"></g>';
   S.innerHTML=h;
-  ORI.forEach((_,k)=>{const g=document.createElementNS(NS,'g');g.id='p'+k;g.setAttribute('class','pc');g.tabIndex=0;g.setAttribute('role','button');
+  ORI.forEach((_,k)=>{const g=document.createElementNS(NS,'g');g.id='p'+k;g.setAttribute('class','pc');g.tabIndex=0;g.innerHTML='<rect class="hit" fill="none"/><path fill="#1a0c05" stroke="#1a0c05" stroke-width="4" stroke-linejoin="round"/><path class="rim" stroke-linejoin="round"/><path fill="none" stroke="#fff3d8" stroke-width="3" stroke-linejoin="round" opacity=".4"/>';g.setAttribute('role','button');
     g.addEventListener('pointerdown',e=>down(e,k));
     g.addEventListener('focus',()=>{if(!drag&&sel!==k){sel=k;marks()}});
     g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();sel=k;turn(0)}});
@@ -184,10 +184,10 @@ function scene(){
 const box=q=>[Math.max(...q.map(x=>x[0]))+1,Math.max(...q.map(x=>x[1]))+1];
 function shape(k){
   const o=st.p[k].o,q=ORI[k][o],d=outline(q),[h,w]=box(q),up=drag&&drag.k===k&&drag.moved;
-  $('p'+k).innerHTML=`<rect class="hit" x="${w*50-Math.max(w*50,up||st.p[k].r>=0?0:220)}" y="${h*50-Math.max(h*50,up||st.p[k].r>=0?0:235)}" width="${Math.max(w*100,up||st.p[k].r>=0?0:440)}" height="${Math.max(h*100,up||st.p[k].r>=0?0:470)}" fill="none" ${st.p[k].r>=0||up?'':'pointer-events="all"'}/>
-  <path d="${d}" fill="#1a0c05" stroke="#1a0c05" stroke-width="4" stroke-linejoin="round" opacity="${up?.35:.6}" transform="translate(${up?'14 30':'3 8'})"/>
-  <path class="rim" d="${d}" fill="url(#w${k}_${o&1?90:0})" stroke-linejoin="round"/>
-  <path d="${outline(q,7)}" fill="none" stroke="#fff3d8" stroke-width="3" stroke-linejoin="round" opacity=".4"/>`;
+  const free=st.p[k].r<0&&!up,H=free?470:0,W=free?440:0,[hit,shd,rim,lit]=$('p'+k).children,at=(e,a)=>{for(const n in a)e.setAttribute(n,a[n])};
+  at(hit,{x:w*50-Math.max(w*100,W)/2,y:h*50-Math.max(h*100,H)/2,width:Math.max(w*100,W),height:Math.max(h*100,H),'pointer-events':free?'all':'none'});
+  at(shd,{d,opacity:up?.35:.6,transform:`translate(${up?'14 30':'3 8'})`});
+  at(rim,{d,fill:`url(#w${k}_${o&1?90:0})`});at(lit,{d:outline(q,7)});
 }
 function place(k){
   const p=st.p[k],g=$('p'+k);let x,y,s=1;
@@ -242,6 +242,7 @@ function ghost(){const b=drag&&drag.moved&&snap();$('ghost').innerHTML=b?`<path 
 function down(e,k){
   if(st.done||drag||e.button>0)return;e.preventDefault();
   sel=k;const[x,y]=pt(e),p=st.p[k];
+  try{S.setPointerCapture(e.pointerId)}catch(x){}
   drag={k,id:e.pointerId,sx:e.clientX,sy:e.clientY,px:x,py:y,lift:e.pointerType==='touch'?1:0,was:{...p},before:JSON.stringify(st.p)};
   if(p.r>=0){drag.gx=x-X0-p.c*100;drag.gy=y-Y0-p.r*100}
   $('p'+k).focus({preventScroll:true});marks();
@@ -249,7 +250,7 @@ function down(e,k){
 addEventListener('pointermove',e=>{
   if(!drag||e.pointerId!==drag.id)return;
   [drag.px,drag.py]=pt(e);
-  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=1;const p=st.p[drag.k];p.r=p.c=-1;$('pcs').append($('p'+drag.k));if(!last)last=Date.now();
+  if(!drag.moved){if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<7)return;drag.moved=1;const p=st.p[drag.k];p.r=p.c=-1;{const e=$('p'+drag.k);while(e.nextSibling)$('pcs').insertBefore(e.nextSibling,e)}if(!last)last=Date.now();
     if(drag.gx!=null){drag.x=drag.px-drag.gx;drag.y=drag.py-drag.gy}else centre();shape(drag.k)}
   if(drag.gx!=null){drag.x=drag.px-drag.gx;drag.y=drag.py-drag.gy-drag.lift*60}else centre();
   place(drag.k);ghost();
@@ -264,6 +265,7 @@ function up(e){
   if(JSON.stringify(st.p)!==d.before){hist.push(d.before)}
   after();
 }
+S.addEventListener('touchstart',e=>{if(e.target.closest('.pc'))e.preventDefault()},{passive:false});
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey){if(e.key.toLowerCase()==='z'&&!e.altKey){e.preventDefault();undo()}return}
